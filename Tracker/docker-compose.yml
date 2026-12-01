@@ -85,6 +85,13 @@ services:
       - "8080:80"
     depends_on:
       - plataforma-api
+#------------------------Interfaces Solo Visual--------------------------------
+  interfaz:
+    build: ./interfaces
+    container_name: interfaz
+    ports:
+      - "3001:80"   # http://localhost:3001
+    restart: unless-stopped
 
 volumes:
   db:

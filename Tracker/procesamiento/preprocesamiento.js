@@ -503,4 +503,4 @@ async function limpiarDatos() {
 }
 
 // Programación: cada 2 minutos
-cron.schedule('*/1 * * * *', limpiarDatos);
+cron.schedule('*/30 * * * *', limpiarDatos);

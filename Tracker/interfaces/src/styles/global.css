@@ -1,0 +1,155 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--fuente);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--color-texto);
+  background: #ffffff;
+}
+
+/* Pantallas de acceso (login / registro): logo arriba y formulario centrado */
+.auth {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 32px 16px;
+}
+
+.auth__form {
+  width: 380px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-size-space-600);
+  padding: var(--sds-size-space-600);
+  background: var(--sds-color-background-default-default);
+  border: var(--sds-size-stroke-border) solid var(--sds-color-border-default-default);
+  border-radius: var(--sds-size-radius-200);
+}
+
+/* Logo */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo__marca {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-marca);
+}
+.logo__barra {
+  position: absolute;
+  bottom: 10px;
+  width: 6px;
+  border-radius: 2px;
+  background: #ffffff;
+}
+.logo__nombre {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: normal;
+  color: var(--color-marca);
+  white-space: nowrap;
+}
+
+/* Campo de texto */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.campo__etiqueta {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.campo__entrada {
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  font: inherit;
+  color: var(--color-texto);
+  background: #ffffff;
+  border: 1px solid var(--sds-color-border-default-default);
+  border-radius: var(--sds-size-radius-200);
+}
+.campo__entrada::placeholder {
+  color: var(--color-placeholder);
+}
+.campo__entrada:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 1px;
+}
+
+/* Casilla con texto */
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.casilla__entrada {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-marca);
+  cursor: pointer;
+}
+
+/* Botón */
+.boton {
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  font: inherit;
+  line-height: 1;
+  border-radius: var(--sds-size-radius-200);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.boton--primario {
+  color: var(--color-texto-claro);
+  background: var(--color-marca);
+  border-color: var(--color-marca);
+}
+.boton--neutro {
+  color: var(--color-texto);
+  background: var(--color-boton-neutro-fondo);
+  border-color: var(--color-boton-neutro-borde);
+}
+.boton:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+/* Enlace de texto */
+.enlace {
+  align-self: flex-start;
+  padding: 0;
+  font: inherit;
+  color: var(--color-texto);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

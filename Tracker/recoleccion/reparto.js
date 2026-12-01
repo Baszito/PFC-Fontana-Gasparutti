@@ -158,7 +158,7 @@ async function procesarBatches() { //funcion principal
     console.log("CRON : ciclo de procesamiento terminado\n");
 }}
 
-cron.schedule('*/1 * * * *',procesarBatches);
+cron.schedule('*/5 * * * *', procesarBatches);
 
 
 /*machete de la DB : 

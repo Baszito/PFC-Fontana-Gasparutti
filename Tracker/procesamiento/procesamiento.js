@@ -585,7 +585,7 @@ async function procesarMetricas() {
   await client.close();
 }
 
-cron.schedule('*/6 * * * *', procesarMetricas);
+cron.schedule('0 */6 * * *', procesarMetricas);
 
 // Para pruebas manuales:
 // procesarMetricas();

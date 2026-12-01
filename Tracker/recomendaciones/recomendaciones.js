@@ -80,4 +80,4 @@ async function recomendaciones() {
   }
 }
 
-cron.schedule('*/1 * * * *', recomendaciones);
+cron.schedule('0 3 1 * *', recomendaciones);

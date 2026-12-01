@@ -45,18 +45,24 @@ def preparar_features(df_usuarios):
     return X, ids #devuelvo las features con sus correspondientes ids
 
 #aca usamos el silhouette para calcular el k dinamicamente
+SIL_MUESTRA = 2000  # silhouette es cuadrático: con muchos usuarios se calcula sobre una muestra
+
+def calcular_silhouette(X_escalado, etiquetas):
+    n = len(X_escalado)
+    return silhouette_score(X_escalado, etiquetas,
+                            sample_size=min(n, SIL_MUESTRA), random_state=42)
+
+#aca usamos el silhouette para calcular el k dinamicamente
 def encontrar_k_optimo(X_escalado, k_min=2, k_max=5):
-    mejor_k = k_min
-    mejor_score = -1
+    mejor = None
     resultados = {}
     for k in range(k_min, k_max + 1):
         modelo = KMeans(n_clusters=k, random_state=42, n_init=10).fit(X_escalado)
-        score = silhouette_score(X_escalado, modelo.labels_)
+        score = calcular_silhouette(X_escalado, modelo.labels_)
         resultados[str(k)] = round(score, 4)
-        if score > mejor_score:
-            mejor_score = score
-            mejor_k = k
-    return mejor_k, resultados
+        if mejor is None or score > mejor["score"]:
+            mejor = {"k": k, "score": score, "etiquetas": modelo.labels_}
+    return mejor, resultados  # devuelve también las etiquetas para no reentrenar
 
 def kmeans(df_usuarios, k=None, k_min=2, k_max=5):
     if df_usuarios.empty:
@@ -70,20 +76,28 @@ def kmeans(df_usuarios, k=None, k_min=2, k_max=5):
     X_escalado = scaler.fit_transform(X) #aca se escalan
 
     #-----------------------------------------------Calculo del K
-    k_max = min(k_max, len(X) - 1)
+        #-----------------------------------------------Calculo del K
+    # No se pueden formar más clusters que perfiles distintos
+    n_distintos = len(np.unique(X_escalado, axis=0))
+    k_max = min(k_max, len(X) - 1, n_distintos)
     if k is None:
-        k, scores_por_k = encontrar_k_optimo(X_escalado, k_min, k_max)
+        if k_max < k_min:
+            return False  # no hay suficientes perfiles distintos para agrupar
+        mejor, scores_por_k = encontrar_k_optimo(X_escalado, k_min, k_max)
+        k = mejor["k"]
+        etiquetas = mejor["etiquetas"]
+        silhouette = mejor["score"]
     else:
+        if len(X) < k: #si las features son menores que los clusters
+            raise ValueError(f"No hay suficientes usuarios con métricas ({len(X)}) para formar {k} clusters")
+        if n_distintos < k:
+            return False
+        etiquetas = KMeans(n_clusters=k, random_state=42, n_init=10).fit_predict(X_escalado)
+        silhouette = calcular_silhouette(X_escalado, etiquetas)
         scores_por_k = None
-    if len(X) < k: #si las features son menores que los clusters
-        raise ValueError(f"No hay suficientes usuarios con métricas ({len(X)}) para formar {k} clusters")
-    modelo = KMeans(n_clusters=k, random_state=42, n_init=10) #el k medias estandar de SKlearn
-    etiquetas = modelo.fit_predict(X_escalado) #y aca etiqueto
-    silhouette = silhouette_score(X_escalado, etiquetas)
         #Si el k no es "bueno", no se hacen recomendaciones
     if silhouette <= 0.25:
         return False
-
     #-----------------------------------------------Perfilado de los clusteres
     asignaciones = [
         {"_id": id_, "cluster": int(cluster)}

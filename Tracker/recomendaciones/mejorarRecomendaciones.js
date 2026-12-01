@@ -16,6 +16,7 @@ function filtroPendientes(siteId) {
     return filtro;
 }
 
+
 // Recibe la base de datos del orquestador: no abre ni cierra conexiones.
 // Para cada sitio con recomendaciones pendientes hace una llamada a Claude y guarda
 // mejorada = { texto, accion } en cada documento.
