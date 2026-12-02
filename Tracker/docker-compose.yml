@@ -82,9 +82,10 @@ services:
   plataforma-web:
     build: ./Interfaces/plataforma-web
     ports:
-      - "8080:80"
+      - "3001:80"
     depends_on:
       - plataforma-api
+    restart: unless-stopped
 #------------------------Interfaces Solo Visual--------------------------------
   interfaz:
     build: ./interfaces

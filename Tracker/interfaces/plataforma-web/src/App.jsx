@@ -1,39 +1,43 @@
-import { useEffect, useState } from 'react';
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
-import Login from './Login.jsx';
+import { useState } from "react";
+import Login from "./pages/Login.jsx";
+import Registro from "./pages/Registro.jsx";
 
-function RutaProtegida({ children }) {
-  const [estado, setEstado] = useState('cargando');       // cargando | si | no
-  useEffect(() => {
-    fetch('/api/sesion', { credentials: 'include' })
-      .then(r => setEstado(r.ok ? 'si' : 'no'))
-      .catch(() => setEstado('no'));
-  }, []);
-  if (estado === 'cargando') return <p>Cargando...</p>;
-  return estado === 'si' ? children : <Navigate to="/login" replace />;
-}
-
-// Pantalla provisoria para probar el login
-function Inicio() {
-  const navigate = useNavigate();
-  async function salir() {
-    await fetch('/api/logout', { method: 'POST', credentials: 'include' });
-    navigate('/login');
+function leerUsuarioGuardado() {
+  try {
+    return JSON.parse(localStorage.getItem("usuario"));
+  } catch {
+    return null;
   }
-  return (
-    <div>
-      <h1>Sesión iniciada</h1>
-      <button onClick={salir}>Cerrar sesión</button>
-    </div>
-  );
 }
 
 export default function App() {
+  const [usuario, setUsuario] = useState(leerUsuarioGuardado);
+  const [pantalla, setPantalla] = useState("login"); // "login" | "registro"
+
+  const cerrarSesion = () => {
+    localStorage.removeItem("usuario");
+    setUsuario(null);
+    setPantalla("login");
+  };
+
+  // Sesión iniciada: acá va tu pantalla principal
+  if (usuario) {
+    return (
+      <main className="auth">
+        <h1>Bienvenido, {usuario.email}</h1>
+        <button onClick={cerrarSesion}>Cerrar sesión</button>
+      </main>
+    );
+  }
+
+  if (pantalla === "registro") {
+    return <Registro onIrALogin={() => setPantalla("login")} />;
+  }
+
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/recomendaciones" element={<RutaProtegida><Inicio /></RutaProtegida>} />
-      <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
+    <Login
+      onIrARegistro={() => setPantalla("registro")}
+      onLoginExitoso={(u) => setUsuario(u)}
+    />
   );
 }
