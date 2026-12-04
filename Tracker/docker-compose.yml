@@ -73,27 +73,19 @@ services:
   plataforma-api:
     build: ./interfaces/plataforma-api
     environment:
-      MONGO_URI: mongodb://mongo:27017
+      MONGO_URI: mongodb://mongo:27017/PruebaBBDD
       DB_NAME: PruebaBBDD
       JWT_SECRET: ${JWT_SECRET}
     depends_on:
       - mongo
 
   plataforma-web:
-    build: ./Interfaces/plataforma-web
+    build: ./interfaces/plataforma-web
     ports:
       - "3001:80"
     depends_on:
       - plataforma-api
     restart: unless-stopped
-#------------------------Interfaces Solo Visual--------------------------------
-  interfaz:
-    build: ./interfaces
-    container_name: interfaz
-    ports:
-      - "3001:80"   # http://localhost:3001
-    restart: unless-stopped
 
 volumes:
   db:
-
