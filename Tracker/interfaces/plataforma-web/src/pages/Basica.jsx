@@ -1,7 +1,8 @@
-import { useState } from "react";
 import Layout from "../components/Layout.jsx";
 import { IconoChevron } from "../components/Iconos.jsx";
 import { RECOMENDACIONES } from "../datos/ejemplo.js";
+import { useEffect, useState } from "react";
+import { useAuth } from "../contexto/AuthContext.jsx";
 
 const LEYENDA = [
   { prioridad: "alta", texto: "Prioridad alta" },
@@ -12,6 +13,22 @@ const LEYENDA = [
 export default function Basica({ onNavegar, onCerrarSesion }) {
   // Una recomendación abierta a la vez (en el diseño arranca abierta la primera).
   const [abierta, setAbierta] = useState(1);
+  const { usuario, cerrarSesion } = useAuth();
+  const [datos, setDatos] = useState(null);
+
+  useEffect(() => {
+    fetch("/api/mis-documentos", {
+      headers: { Authorization: `Bearer ${usuario.token}` },
+    })
+      .then((res) => {
+        if (res.status === 401) {
+          cerrarSesion(); // token vencido o inválido: vuelve al login
+          return null;
+        }
+        return res.json();
+      })
+      .then((d) => d && setDatos(d));
+  }, [usuario.token]);
 
   return (
     <Layout

@@ -4,9 +4,12 @@ import "./styles/tokens.css";   // variables
 import "./styles/global.css";   // reset + base
 import "./styles/app.css";      // pantallas con sidebar (Básica, Avanzada, Ajustes)
 import App from "./App.jsx";
+import { AuthProvider } from "./contexto/AuthContext.jsx";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <App />
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   </StrictMode>
 );

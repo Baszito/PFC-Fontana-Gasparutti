@@ -26,8 +26,8 @@ export default function Login({ onIrARegistro, onLoginExitoso }) {
       const data = await res.json();
       if (!res.ok) return setError(data.error || "No se pudo iniciar sesión");
 
-      localStorage.setItem("usuario", JSON.stringify(data.usuario));
-      onLoginExitoso?.(data.usuario); // avisa al padre (App.jsx)
+      //localStorage.setItem("usuario", JSON.stringify(data.usuario));
+      onLoginExitoso?.({ ...data.usuario, token: data.token }); // avisa al padre (App.jsx)
     } catch {
       setError("No se pudo conectar con el servidor");
     } finally {
