@@ -27,6 +27,12 @@ const sitioSchema = new mongoose.Schema(
 );
 const Sitio = mongoose.model("Sitio", sitioSchema);
 
+// --- Modelo recomendaciones (esquema flexible, solo lectura) ---
+const Recomendacion = mongoose.model(
+  "Recomendacion",
+  new mongoose.Schema({}, { strict: false, collection: "recomendaciones" })
+);
+
 // --- MIDDLEWARE: va acá, antes de las rutas protegidas ---
 function auth(req, res, next) {
   const token = (req.headers.authorization || "").replace("Bearer ", "");
@@ -86,6 +92,51 @@ app.get("/api/mis-documentos", auth, async (req, res) => {
   const sitio = await Sitio.findById(req.usuarioId).select("-password");
   res.json(sitio);
   // Acá después consultás tus otras colecciones filtrando por req.usuarioId
+});
+
+app.get("/api/recomendaciones", auth, async (req, res) => {
+  try {
+    const siteId = String(req.usuarioId);
+
+    // 1) La recomendación más reciente de este sitio
+    const ultima = await Recomendacion.findOne({ siteId })
+      .sort({ fechaGeneracion: -1 })
+      .lean();
+    if (!ultima) return res.json([]);
+
+    // 2) Todas las del mismo período que esa última
+    const filtro = { siteId };
+    if (ultima.periodo?.desde && ultima.periodo?.hasta) {
+      filtro["periodo.desde"] = ultima.periodo.desde;
+      filtro["periodo.hasta"] = ultima.periodo.hasta;
+    } else {
+      filtro.fechaGeneracion = ultima.fechaGeneracion;
+    }
+
+    const docs = await Recomendacion.find(filtro)
+      .sort({ posicion: 1, severidad: -1 })
+      .lean();
+
+    // 3) Formato que espera el Front
+    const normalizar = (p) => {
+      const v = String(p || "").toLowerCase();
+      return ["alta", "media", "baja"].includes(v) ? v : "media";
+    };
+
+    res.json(
+      docs
+        .filter((d) => d.mejorada?.texto)
+        .map((d) => ({
+          id: String(d._id),
+          titulo: d.mejorada.texto,
+          queHacer: d.mejorada.accion || "",
+          prioridad: normalizar(d.prioridad),
+        }))
+    );
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Error del servidor" });
+  }
 });
 
 app.listen(3001, () => console.log("Servidor en http://localhost:3001"));

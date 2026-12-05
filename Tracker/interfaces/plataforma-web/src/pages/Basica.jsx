@@ -1,6 +1,5 @@
 import Layout from "../components/Layout.jsx";
 import { IconoChevron } from "../components/Iconos.jsx";
-import { RECOMENDACIONES } from "../datos/ejemplo.js";
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexto/AuthContext.jsx";
 
@@ -11,13 +10,18 @@ const LEYENDA = [
 ];
 
 export default function Basica({ onNavegar, onCerrarSesion }) {
-  // Una recomendación abierta a la vez (en el diseño arranca abierta la primera).
-  const [abierta, setAbierta] = useState(1);
   const { usuario, cerrarSesion } = useAuth();
-  const [datos, setDatos] = useState(null);
+  const [recomendaciones, setRecomendaciones] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
+  const [abierta, setAbierta] = useState(null);
 
   useEffect(() => {
-    fetch("/api/mis-documentos", {
+    let activo = true;
+    setCargando(true);
+    setError("");
+
+    fetch("/api/recomendaciones", {
       headers: { Authorization: `Bearer ${usuario.token}` },
     })
       .then((res) => {
@@ -25,9 +29,20 @@ export default function Basica({ onNavegar, onCerrarSesion }) {
           cerrarSesion(); // token vencido o inválido: vuelve al login
           return null;
         }
+        if (!res.ok) throw new Error();
         return res.json();
       })
-      .then((d) => d && setDatos(d));
+      .then((lista) => {
+        if (!activo || !lista) return;
+        setRecomendaciones(lista);
+        setAbierta(lista[0]?.id ?? null); // arranca abierta la primera
+      })
+      .catch(() => activo && setError("No se pudieron cargar las recomendaciones"))
+      .finally(() => activo && setCargando(false));
+
+    return () => {
+      activo = false;
+    };
   }, [usuario.token]);
 
   return (
@@ -38,8 +53,14 @@ export default function Basica({ onNavegar, onCerrarSesion }) {
       titulo="Diagnóstico del sitio"
       subtitulo="A partir de los datos, pudimos obtener la siguiente información:"
     >
+      {cargando && <p>Cargando recomendaciones...</p>}
+      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
+      {!cargando && !error && recomendaciones.length === 0 && (
+        <p>Todavía no hay recomendaciones generadas para tu sitio.</p>
+      )}
+
       <ul className="recomendaciones">
-        {RECOMENDACIONES.map((r) => {
+        {recomendaciones.map((r) => {
           const estaAbierta = abierta === r.id;
           return (
             <li key={r.id} className={`recomendacion recomendacion--${r.prioridad}`}>
