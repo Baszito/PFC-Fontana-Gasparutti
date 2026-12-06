@@ -18,13 +18,20 @@ export function AuthProvider({ children }) {
     setUsuario(u);
   };
 
+  // Mezcla datos nuevos en el usuario (conserva el token) y los guarda
+  const actualizarUsuario = (cambios) => {
+    const nuevo = { ...usuario, ...cambios };
+    localStorage.setItem("usuario", JSON.stringify(nuevo));
+    setUsuario(nuevo);
+  };
+
   const cerrarSesion = () => {
     localStorage.removeItem("usuario");
     setUsuario(null);
   };
 
   return (
-    <AuthContext.Provider value={{ usuario, iniciarSesion, cerrarSesion }}>
+    <AuthContext.Provider value={{ usuario, iniciarSesion, actualizarUsuario, cerrarSesion }}>
       {children}
     </AuthContext.Provider>
   );

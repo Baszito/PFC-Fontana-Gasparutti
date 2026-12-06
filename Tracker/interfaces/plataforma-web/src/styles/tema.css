@@ -1,0 +1,41 @@
+/* Tema oscuro: redefine las variables de tokens.css y app.css.
+   Se activa con <html data-tema="oscuro"> (ver src/tema.js). */
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+
+  /* tokens.css */
+  --color-marca: #f1f1f1;
+  --color-texto: #e8e8e8;
+  --color-texto-claro: #16171d;           /* texto sobre fondos de marca (botón primario, ítem activo) */
+  --color-placeholder: #7d808c;
+  --color-boton-neutro-fondo: #2a2c36;
+  --color-boton-neutro-borde: #5a5d6b;
+  --sds-color-background-default-default: #1f2028;
+  --sds-color-border-default-default: #3a3c48;
+
+  /* app.css */
+  --app-fondo: #16171d;
+  --app-sidebar: #1f2028;
+  --app-tarjeta: #1f2028;
+  --app-suave: #272933;
+  --app-suave2: #2a2c36;
+  --app-borde: rgba(255, 255, 255, 0.14);
+  --app-borde-fila: rgba(255, 255, 255, 0.1);
+  --app-borde-cab: rgba(255, 255, 255, 0.25);
+  --app-texto-suave: #9a9dab;
+  --app-hover: rgba(255, 255, 255, 0.08);
+  --fondo-alta: #3a2024;
+  --fondo-media: #3a3118;
+  --fondo-baja: #1d3325;
+}
+
+/* Elementos de global.css que traen colores fijos */
+:root[data-tema="oscuro"] body {
+  background: var(--app-fondo);
+}
+:root[data-tema="oscuro"] .campo__entrada {
+  background: var(--app-fondo);
+}
+:root[data-tema="oscuro"] .logo__barra {
+  background: var(--app-fondo);           /* barras del logo sobre cuadrado claro */
+}

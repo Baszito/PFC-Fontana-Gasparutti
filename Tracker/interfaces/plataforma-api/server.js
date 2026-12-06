@@ -18,6 +18,7 @@ const sitioSchema = new mongoose.Schema(
   {
     activo: { type: Boolean, default: true },
     fechaInicio: { type: Date, default: Date.now },
+    instalado: { type: Boolean },   // false = debe pasar por el asistente de instalación; sin valor = cuenta anterior, no se le exige
     nombre: { type: String, default: "" },
     password: { type: String, required: true },
     url: { type: String, default: "" },
@@ -148,7 +149,7 @@ app.post("/api/registro", async (req, res) => {
     if (existe) return res.status(409).json({ error: "El correo ya está registrado" });
 
     const hash = await bcrypt.hash(password, 10);
-    const sitio = await Sitio.create({ usuarioAdmin: email, password: hash });
+    const sitio = await Sitio.create({ usuarioAdmin: email, password: hash, instalado: false });
     res.status(201).json({ ok: true, id: sitio._id });
   } catch (e) {
     console.error(e);
@@ -171,8 +172,185 @@ app.post("/api/login", async (req, res) => {
     res.json({
       ok: true,
       token,
-      usuario: { id: sitio._id, email: sitio.usuarioAdmin, nombre: sitio.nombre },
+      usuario: { id: sitio._id, email: sitio.usuarioAdmin, nombre: sitio.nombre, url: sitio.url, instalado: sitio.instalado },
     });
+    console.error(e);
+    res.status(500).json({ error: "Error del servidor" });
+  }
+});
+
+/* ======================================================================
+   AJUSTES  (agregado: cambiar contraseña y reiniciar instalación)
+   ====================================================================== */
+
+// Misma regla que el login: hash bcrypt, o texto plano si el documento es viejo
+async function passwordCoincide(sitio, password) {
+  if (typeof password !== "string") return false;
+  return sitio.password.startsWith("$2")
+    ? bcrypt.compare(password, sitio.password)
+    : password === sitio.password;
+}
+
+// Busca el sitio por id; devuelve null si el id no es válido o no existe
+async function buscarSitio(id) {
+  if (!id || !mongoose.isValidObjectId(id)) return null;
+  return Sitio.findById(id);
+}
+
+// --- Cambiar contraseña ---
+app.post("/api/cambiar-password", async (req, res) => {
+  try {
+    const { id, actual, nueva } = req.body;
+    if (!id || !actual || typeof nueva !== "string" || nueva.length < 8)
+      return res.status(400).json({ error: "Datos inválidos" });
+    if (nueva === actual)
+      return res.status(400).json({ error: "La contraseña nueva debe ser distinta de la actual" });
+
+    const sitio = await buscarSitio(id);
+    if (!sitio) return res.status(404).json({ error: "Cuenta no encontrada" });
+    if (!(await passwordCoincide(sitio, actual)))
+      return res.status(401).json({ error: "La contraseña actual es incorrecta" });
+
+    sitio.password = await bcrypt.hash(nueva, 10);
+    await sitio.save();
+    res.json({ ok: true });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Error del servidor" });
+  }
+});
+
+// --- Reiniciar instalación: borra los datos recolectados del sitio ---
+// Colecciones con datos del sitio (se comparan en minúscula; también todas las que empiezan con "analisis_").
+// "sitios" NUNCA se toca: ahí está la cuenta.
+const COLECCIONES_DATOS = new Set([
+  "raw_batches", "sesiones", "eventos", "usuarios", "formularios",
+  "metricas_resumen", "metricas_historial", "recomendaciones",
+]);
+// Campos donde cada colección guarda a qué sitio pertenece el dato
+const CAMPOS_SITIO = ["siteId", "site_id", "sitioId"];
+
+const esColeccionDeDatos = (nombre) => {
+  const n = nombre.toLowerCase();
+  return COLECCIONES_DATOS.has(n) || n.startsWith("analisis_");
+};
+
+// Filtro "este dato es de este sitio". El id puede estar como texto o como ObjectId según la colección.
+function filtroDeSitio(sitio) {
+  const ids = [String(sitio._id), sitio._id];
+  return { $or: CAMPOS_SITIO.flatMap((campo) => ids.map((v) => ({ [campo]: v }))) };
+}
+
+app.post("/api/reiniciar-instalacion", async (req, res) => {
+  try {
+    const { id, password } = req.body;
+    const sitio = await buscarSitio(id);
+    if (!sitio) return res.status(404).json({ error: "Cuenta no encontrada" });
+    if (!(await passwordCoincide(sitio, password)))
+      return res.status(401).json({ error: "La contraseña es incorrecta" });
+
+    const filtro = filtroDeSitio(sitio);
+
+    const db = mongoose.connection.db;
+    const borrados = {};
+    for (const { name } of await db.listCollections().toArray()) {
+      if (!esColeccionDeDatos(name)) continue;
+      const r = await db.collection(name).deleteMany(filtro);
+      borrados[name] = r.deletedCount;
+    }
+    sitio.instalado = false;   // vuelve a pasar por el asistente
+    await sitio.save();
+    console.log(`Instalación reiniciada para ${sitio.usuarioAdmin}:`, borrados);
+    res.json({ ok: true, borrados });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Error del servidor" });
+  }
+});
+
+/* ======================================================================
+   INSTALACIÓN  (agregado: asistente de 4 pasos)
+   ====================================================================== */
+
+// Acepta "mitienda.com" o "https://www.mitienda.com/inicio" y guarda solo el origen
+// ("https://www.mitienda.com"), que es lo que después se compara con el origen de los pedidos.
+function normalizarUrl(texto) {
+  let t = String(texto || "").trim();
+  if (!t) return null;
+  if (!/^https?:\/\//i.test(t)) t = "https://" + t;
+  try {
+    const u = new URL(t);
+    if (!u.hostname.includes(".") && u.hostname !== "localhost") return null;
+    return u.origin;
+  } catch {
+    return null;
+  }
+}
+
+app.post("/api/instalacion/datos", async (req, res) => {
+  try {
+    const { id, nombre, url } = req.body;
+    const nombreLimpio = String(nombre || "").trim();
+    if (!nombreLimpio || nombreLimpio.length > 80)
+      return res.status(400).json({ error: "Ingresa el nombre del sitio (máximo 80 caracteres)" });
+    const origen = normalizarUrl(url);
+    if (!origen) return res.status(400).json({ error: "Ingresa una dirección válida, por ejemplo https://www.mitienda.com" });
+
+    const sitio = await buscarSitio(id);
+    if (!sitio) return res.status(404).json({ error: "Cuenta no encontrada" });
+
+    sitio.nombre = nombreLimpio;
+    sitio.url = origen;
+    await sitio.save();
+    res.json({ ok: true, nombre: sitio.nombre, url: sitio.url });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Error del servidor" });
+  }
+});
+
+// Paso 2: dirección pública del tracker, para armar el código que se pega en el sitio.
+// Se configura con la variable TRACKER_URL (por ejemplo https://analytics.miempresa.com). Sin ella, el front muestra un marcador.
+app.get("/api/instalacion/config", (req, res) => {
+  res.json({ trackerUrl: (process.env.TRACKER_URL || "").replace(/\/+$/, "") || null });
+});
+
+// Cuántos datos llegaron del sitio (solo mira las colecciones donde el tracker escribe)
+const COLECCIONES_ENTRADA = ["raw_batches", "sesiones", "eventos"];
+async function contarDatosRecibidos(sitio) {
+  const db = mongoose.connection.db;
+  const existentes = new Set((await db.listCollections().toArray()).map((c) => c.name));
+  const filtro = filtroDeSitio(sitio);
+  let total = 0;
+  for (const nombre of COLECCIONES_ENTRADA) {
+    if (existentes.has(nombre)) total += await db.collection(nombre).countDocuments(filtro);
+  }
+  return total;
+}
+
+// Paso 4: ¿ya llegaron datos?
+app.post("/api/instalacion/verificar", async (req, res) => {
+  try {
+    const sitio = await buscarSitio(req.body.id);
+    if (!sitio) return res.status(404).json({ error: "Cuenta no encontrada" });
+    const recibidos = await contarDatosRecibidos(sitio);
+    res.json({ ok: true, conectado: recibidos > 0, recibidos });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Error del servidor" });
+  }
+});
+
+// Paso 4: Finalizar. Solo marca la instalación como lista si de verdad llegaron datos.
+app.post("/api/instalacion/finalizar", async (req, res) => {
+  try {
+    const sitio = await buscarSitio(req.body.id);
+    if (!sitio) return res.status(404).json({ error: "Cuenta no encontrada" });
+    if ((await contarDatosRecibidos(sitio)) === 0)
+      return res.status(409).json({ error: "Todavía no recibimos datos de tu sitio" });
+    sitio.instalado = true;
+    await sitio.save();
+    res.json({ ok: true });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Error del servidor" });

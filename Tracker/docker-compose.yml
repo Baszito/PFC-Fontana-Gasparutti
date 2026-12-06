@@ -76,6 +76,7 @@ services:
       MONGO_URI: mongodb://mongo:27017/PruebaBBDD
       DB_NAME: PruebaBBDD
       JWT_SECRET: ${JWT_SECRET}
+      TRACKER_URL: http://localhost:4000
     depends_on:
       - mongo
 

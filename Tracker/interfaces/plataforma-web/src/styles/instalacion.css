@@ -1,0 +1,201 @@
+/* Asistente de instalación. Usa las variables de tokens.css / app.css, así que también sale en tema oscuro. */
+.instalacion {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: 48px 16px;
+}
+.instalacion__cabecera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.instalacion__titulo {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: normal;
+  color: var(--color-marca);
+}
+.instalacion__subtitulo {
+  margin: 0;
+  color: var(--app-texto-suave, #666666);
+}
+
+/* Barra de pasos */
+.pasos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 720px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pasos__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pasos__item:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  min-width: 24px;
+  height: 2px;
+  margin-left: 4px;
+  background: var(--sds-color-border-default-default);
+}
+/* el conector de los pasos ya hechos va oscuro */
+.pasos__item--hecho:not(:last-child)::after {
+  background: var(--color-marca);
+}
+.pasos__item {
+  flex: 1 1 auto;
+}
+.pasos__item:last-child {
+  flex: none;
+}
+.pasos__circulo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  font-weight: 600;
+  border-radius: 50%;
+  border: 1px solid var(--sds-color-border-default-default);
+  color: var(--app-texto-suave, #666666);
+}
+.pasos__item--actual .pasos__circulo,
+.pasos__item--hecho .pasos__circulo {
+  color: var(--color-texto-claro);
+  background: var(--color-marca);
+  border-color: var(--color-marca);
+}
+.pasos__item--actual .pasos__nombre {
+  font-weight: 600;
+}
+.pasos__item--pendiente .pasos__nombre {
+  color: var(--app-texto-suave, #666666);
+}
+
+/* Tarjeta del paso */
+.instalacion__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 720px;
+  max-width: 100%;
+  padding: 24px;
+  background: var(--sds-color-background-default-default);
+  border: 1px solid var(--app-borde, rgba(0, 0, 0, 0.15));
+  border-radius: 12px;
+}
+.instalacion .enlace {
+  align-self: center;
+}
+.instalacion__encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.instalacion__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.instalacion__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .pasos__nombre {
+    display: none;                 /* en pantallas chicas quedan solo los círculos */
+  }
+  .pasos__item--actual .pasos__nombre {
+    display: inline;
+  }
+}
+
+/* Bloque de código con botón Copiar */
+.bloque-codigo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.bloque-codigo__texto {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 12px 16px;
+  overflow-x: auto;
+  font-family: "Roboto Mono", ui-monospace, monospace;
+  font-size: 13px;
+  background: var(--app-suave, #f6f6f6);
+  border: 1px solid var(--app-borde, rgba(0, 0, 0, 0.15));
+  border-radius: 8px;
+}
+
+/* Paso 3: filas de objetivos */
+.objetivos {
+  display: flex;
+  flex-direction: column;
+}
+.objetivos__fila {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--app-borde-fila, rgba(0, 0, 0, 0.1));
+}
+.objetivos__fila:last-child {
+  border-bottom: none;
+}
+.objetivos__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Paso 4: estado de la conexión */
+.estado-conexion {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.estado-conexion--espera {
+  background: #fff4cc;
+  color: #6b5200;
+}
+.estado-conexion--ok {
+  background: #d9f2e0;
+  color: #14532d;
+}
+.boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* Parte del código que el cliente tiene que agregar */
+.codigo-resaltado {
+  padding: 1px 4px;
+  font-weight: 600;
+  color: #b45309;
+  background: #fff4cc;
+  border-radius: 4px;
+}
+
+[data-tema="oscuro"] .codigo-resaltado {
+  color: #fcd34d;
+  background: rgba(252, 211, 77, 0.15);
+}
