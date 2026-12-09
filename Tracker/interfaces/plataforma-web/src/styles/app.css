@@ -13,8 +13,8 @@
   --app-texto-suave: #666666;
   --app-hover: rgba(0, 0, 0, 0.06);
   --fondo-alta: #fdecec;
-  --fondo-media: #fff6d6;
-  --fondo-baja: #e6f6ea;
+  --fondo-media: #ffeedd;
+  --fondo-baja: #fff6d6;
 }
 
 .app {
@@ -270,11 +270,11 @@
   --prio-fondo: var(--fondo-alta);
 }
 .recomendacion--media {
-  --prio-color: #e8a600;
+  --prio-color: #f08a1c;
   --prio-fondo: var(--fondo-media);
 }
 .recomendacion--baja {
-  --prio-color: #2e9e4f;
+  --prio-color: #e8c000;
   --prio-fondo: var(--fondo-baja);
 }
 .indicador {

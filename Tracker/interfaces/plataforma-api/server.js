@@ -66,7 +66,10 @@ async function ultimasRecomendaciones(siteId) {
     filtro.fechaGeneracion = ultima.fechaGeneracion;
   }
 
-  return Recomendacion.find(filtro).sort({ posicion: 1, severidad: -1 }).lean();
+    const ORDEN = { alta: 0, media: 1, baja: 2 };
+  const docs = await Recomendacion.find(filtro).sort({ posicion: 1 }).lean();
+  // sort es estable: dentro de cada prioridad se conserva el orden por posición
+  return docs.sort((a, b) => ORDEN[normalizarPrioridad(a.prioridad)] - ORDEN[normalizarPrioridad(b.prioridad)]);
 }
 
 // ---------- Formateo ----------
@@ -174,6 +177,7 @@ app.post("/api/login", async (req, res) => {
       token,
       usuario: { id: sitio._id, email: sitio.usuarioAdmin, nombre: sitio.nombre, url: sitio.url, instalado: sitio.instalado },
     });
+  } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Error del servidor" });
   }
