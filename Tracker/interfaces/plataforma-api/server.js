@@ -51,22 +51,28 @@ const MetricasResumen = mongoose.model(
   new mongoose.Schema({}, { strict: false, collection: "metricas_resumen" })
 );
 
-// ---------- Helper: recomendaciones del último período de un sitio ----------
+// ---------- siteId (código de analítica, ej. "TEST_M1_05") del sitio logueado ----------
+// Ojo: NO es el _id de la colección sitios. Se guarda como campo siteId en sitios.
+async function siteIdDe(usuarioId) {
+  const sitio = await Sitio.findById(usuarioId).select("siteId").lean();
+  return sitio?.siteId || null;
+}
+
+// ---------- Recomendaciones de la última generación de un sitio ----------
 async function ultimasRecomendaciones(siteId) {
   const ultima = await Recomendacion.findOne({ siteId })
     .sort({ fechaGeneracion: -1 })
+    .select("fechaGeneracion")
     .lean();
   if (!ultima) return [];
 
-  const filtro = { siteId };
-  if (ultima.periodo?.desde && ultima.periodo?.hasta) {
-    filtro["periodo.desde"] = ultima.periodo.desde;
-    filtro["periodo.hasta"] = ultima.periodo.hasta;
-  } else {
-    filtro.fechaGeneracion = ultima.fechaGeneracion;
-  }
+  // Todas las que se generaron en esa misma corrida
+  const docs = await Recomendacion.find({
+    siteId,
+    fechaGeneracion: ultima.fechaGeneracion,
+  }).lean();
 
-    const ORDEN = { alta: 0, media: 1, baja: 2 };
+  const ORDEN = { alta: 0, media: 1, baja: 2 };
   const docs = await Recomendacion.find(filtro).sort({ posicion: 1 }).lean();
   // sort es estable: dentro de cada prioridad se conserva el orden por posición
   return docs.sort((a, b) => ORDEN[normalizarPrioridad(a.prioridad)] - ORDEN[normalizarPrioridad(b.prioridad)]);
@@ -76,20 +82,18 @@ async function ultimasRecomendaciones(siteId) {
 const N0 = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 const N1 = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
 
-// Acepta tanto fracciones (0.47) como porcentajes (47) y devuelve siempre 0-100
-const aPorcentaje = (v) => (v == null ? null : Math.abs(v) <= 1 ? v * 100 : v);
-const fmtPorcentaje = (v) => (v == null ? null : `${N1.format(aPorcentaje(v))}%`);
-const fmtVariacionEvidencia = (v) => {
-  if (v == null) return null;
-  const p = aPorcentaje(v);
-  return `${p < 0 ? "−" : "+"}${N1.format(Math.abs(p))}%`;
-};
 const fmtNumero = (v) => (v == null ? null : N0.format(v));
+const fmtFraccion = (v) => (v == null ? null : `${N1.format(v * 100)}%`); // 0.25 -> "25%"
+const fmtVariacion = (v) =>
+  v == null ? null : `${v < 0 ? "−" : "+"}${N1.format(Math.abs(v) * 100)}%`; // -0.32 -> "−32%"
 const fmtDuracion = (seg) => {
   if (seg == null) return null;
   const total = Math.round(seg);
   return `${Math.floor(total / 60)} min ${total % 60} s`;
 };
+
+// Solo para metricas_resumen.tasaRebote: acepta fracción (0.47) o porcentaje (47)
+const aPorcentaje = (v) => (v == null ? null : Math.abs(v) <= 1 ? v * 100 : v);
 
 // ---------- Indicadores generales (a partir de metricas_resumen) ----------
 const paginasVistas = (m) =>
@@ -103,7 +107,7 @@ const INDICADORES_DEF = [
   { nombre: "Usuarios recurrentes", get: (m) => m.usuariosRecurrentes, fmt: fmtNumero, mejorSube: true },
   { nombre: "Páginas vistas", get: paginasVistas, fmt: fmtNumero, mejorSube: true },
   { nombre: "Duración promedio de sesión", get: (m) => m.duracionSesionPromedio, fmt: fmtDuracion, mejorSube: true },
-  { nombre: "Tasa de rebote", get: (m) => aPorcentaje(m.tasaRebote), fmt: (v) => fmtPorcentaje(v), mejorSube: false },
+  { nombre: "Tasa de rebote", get: (m) => aPorcentaje(m.tasaRebote), fmt: (v) => (v == null ? null : `${N1.format(v)}%`), mejorSube: false },
 ];
 
 function armarIndicadores(actual, anterior) {
@@ -125,20 +129,54 @@ function armarIndicadores(actual, anterior) {
   });
 }
 
-// ---------- Datos "extra" de cada recomendación (campo evidencia) ----------
-function datosDeEvidencia(e = {}) {
-  const filas = [];
-  const add = (etiqueta, valor) => {
-    if (valor !== undefined && valor !== null && valor !== "") filas.push([etiqueta, valor]);
-  };
-  add("Página", e.pagina);
-  add("País", e.pais);
-  add("Valor", fmtNumero(e.valor));
-  add("Período actual", fmtNumero(e.actual));
-  add("Período anterior", fmtNumero(e.anterior));
-  add("Variación", fmtVariacionEvidencia(e.variacion));
-  add("Proporción", fmtPorcentaje(e.proporcion));
-  return filas;
+// Campos internos que no se muestran al usuario
+const OCULTAR = new Set(["cluster", "sentido", "nivelOptimo", "direccion"]);
+
+// OPCIONAL: nombres lindos solo para los campos que quieras. Los demás se generan solos.
+const ETIQUETAS = {
+  pagina: "Página",
+  pais: "País",
+  secuencia: "Recorrido",
+  formId: "Formulario",
+  campo: "Campo con más abandonos",
+  proporcion: "Proporción",
+  tasaAbandono: "Tasa de abandono",
+};
+
+// OPCIONAL: casos donde un campo genérico significa algo específico en una recomendación
+const OVERRIDES_POR_ID = {
+  "CON-05": { valor: ["Tiempo promedio de decisión", fmtDuracion] }, // valor en segundos
+};
+
+// Los campos cuyo nombre empieza así se interpretan como fracción (0.25 -> "25%")
+const ES_FRACCION = /^(proporcion|confianza|importancia|tasa)/i;
+
+// "tasaAbandono" -> "Tasa abandono" | "is_mobile" -> "Is mobile"
+const humanizar = (clave) => {
+  const t = clave.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+function formatearValor(clave, v) {
+  if (Array.isArray(v)) return v.join(clave === "secuencia" ? " → " : ", ");
+  if (typeof v === "boolean") return v ? "Sí" : "No";
+  if (typeof v === "number") {
+    if (/^variacion/i.test(clave)) return fmtVariacion(v);
+    if (ES_FRACCION.test(clave)) return fmtFraccion(v);
+    return N1.format(v);
+  }
+  if (typeof v === "object") return null; // objetos anidados: no se muestran
+  return String(v);
+}
+
+function datosDeEvidencia(evidencia, idCatalogo) {
+  return Object.entries(evidencia || {})
+    .filter(([k, v]) => !OCULTAR.has(k) && v != null && v !== "")
+    .map(([k, v]) => {
+      const [etiqueta, fmt] = OVERRIDES_POR_ID[idCatalogo]?.[k] || [];
+      return [etiqueta || ETIQUETAS[k] || humanizar(k), fmt ? fmt(v) : formatearValor(k, v)];
+    })
+    .filter(([, texto]) => texto != null && texto !== "");
 }
 
 // --- Rutas públicas (sin auth) ---
@@ -184,7 +222,7 @@ app.post("/api/login", async (req, res) => {
 });
 
 /* ======================================================================
-   AJUSTES  (agregado: cambiar contraseña y reiniciar instalación)
+    AJUSTES  (agregado: cambiar contraseña y reiniciar instalación)
    ====================================================================== */
 
 // Misma regla que el login: hash bcrypt, o texto plano si el documento es viejo
@@ -375,18 +413,24 @@ const normalizarPrioridad = (p) => {
   return ["alta", "media", "baja"].includes(v) ? v : "media";
 };
 
+// ---------- RUTA /api/recomendaciones (Básica) ----------
+// Reemplaza a la anterior.
 app.get("/api/recomendaciones", auth, async (req, res) => {
   try {
-    const docs = await ultimasRecomendaciones(String(req.usuarioId));
+    const siteId = await siteIdDe(req.usuarioId);
+    if (!siteId) return res.json([]);
+
+    const docs = await ultimasRecomendaciones(siteId);
     res.json(
       docs
-        .filter((d) => d.mejorada?.texto)
         .map((d) => ({
           id: String(d._id),
-          titulo: d.mejorada.texto,
-          queHacer: d.mejorada.accion || "",
+          // Si no existe la versión "mejorada", usa el texto y la acción originales
+          titulo: d.mejorada?.texto || d.texto,
+          queHacer: d.mejorada?.accion || d.accion || "",
           prioridad: normalizarPrioridad(d.prioridad),
         }))
+        .filter((r) => r.titulo)
     );
   } catch (e) {
     console.error(e);
@@ -394,29 +438,30 @@ app.get("/api/recomendaciones", auth, async (req, res) => {
   }
 });
 
-// ---------- RUTA NUEVA /api/avanzada ----------
+// ---------- RUTA /api/avanzada ----------
 app.get("/api/avanzada", auth, async (req, res) => {
   try {
-    const siteId = String(req.usuarioId);
+    const siteId = await siteIdDe(req.usuarioId);
+    if (!siteId) return res.json({ indicadores: [], detalle: [] });
 
     // Los 2 documentos más recientes de metricas_resumen
     const [actual, anterior] = await MetricasResumen.find({ siteId })
       .sort({ fechaCalculo: -1 })
       .limit(2)
       .lean();
-
     const indicadores = actual ? armarIndicadores(actual, anterior) : [];
 
-    // Recomendaciones del último período, con su evidencia
+    // Recomendaciones de la última generación, con su evidencia
     const recs = await ultimasRecomendaciones(siteId);
     const detalle = recs
-      .filter((d) => d.mejorada?.texto)
       .map((d) => ({
         id: String(d._id),
         prioridad: normalizarPrioridad(d.prioridad),
-        titulo: d.mejorada.texto,
-        datos: datosDeEvidencia(d.evidencia),
-      }));
+        // En la tabla se usa el texto corto original (no la versión "mejorada", que es un párrafo)
+        titulo: d.texto || d.mejorada?.texto,
+        datos: datosDeEvidencia(d.evidencia, d.id),
+      }))
+      .filter((r) => r.titulo);
 
     res.json({ indicadores, detalle });
   } catch (e) {
