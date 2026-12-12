@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"}],"uuid":"9aa6b0a6c0d849f388420e29b98082d9","collectionName":"analisis_apriori","type":"collection"}

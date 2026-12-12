@@ -79,5 +79,5 @@ async function recomendaciones() {
     enCurso = false;
   }
 }
-
-cron.schedule('0 3 1 * *', recomendaciones);
+recomendaciones();
+//cron.schedule('0 3 1 * *', recomendaciones);

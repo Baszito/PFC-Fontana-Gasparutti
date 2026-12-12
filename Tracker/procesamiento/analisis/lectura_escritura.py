@@ -18,8 +18,8 @@ def ejecutar_analisis():
 
     #------ Parametros de los algoritmos 
     #prefixpan
-    soporte_secuencial = 0.10
-    long_secuencial = 3
+    soporte_secuencial = 0.02
+    long_secuencial = 2
 
     #k_medias
     k_min = 2

@@ -388,7 +388,7 @@ async function metricas_usuario(db) {
   const sesiones = db.collection("sesiones");
 
   //Solo se van a recalcular las metricas de los usuarios que tengan una sesion hace 24 hs
-  const hace24hs = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const hace24hs = new Date(Date.now() - 30*24 * 60 * 60 * 1000);
   //Esto es un pequeño salvaguarda, si no hay users nuevos, no se recalcula nada
   const activos = await sesiones.aggregate([
     { $match: { inicio: { $gte: hace24hs } } },
@@ -584,8 +584,8 @@ async function procesarMetricas() {
 
   await client.close();
 }
-
-cron.schedule('0 */6 * * *', procesarMetricas);
+procesarMetricas();
+//cron.schedule('0 */6 * * *', procesarMetricas);
 
 // Para pruebas manuales:
 // procesarMetricas();

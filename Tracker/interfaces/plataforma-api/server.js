@@ -72,10 +72,13 @@ async function ultimasRecomendaciones(siteId) {
     fechaGeneracion: ultima.fechaGeneracion,
   }).lean();
 
+  // Orden por prioridad (alta, media, baja); dentro de cada una, por posición
   const ORDEN = { alta: 0, media: 1, baja: 2 };
-  const docs = await Recomendacion.find(filtro).sort({ posicion: 1 }).lean();
-  // sort es estable: dentro de cada prioridad se conserva el orden por posición
-  return docs.sort((a, b) => ORDEN[normalizarPrioridad(a.prioridad)] - ORDEN[normalizarPrioridad(b.prioridad)]);
+  docs.sort((a, b) =>
+    (ORDEN[normalizarPrioridad(a.prioridad)] ?? 3) - (ORDEN[normalizarPrioridad(b.prioridad)] ?? 3)
+    || (a.posicion ?? 0) - (b.posicion ?? 0)
+  );
+  return docs;
 }
 
 // ---------- Formateo ----------

@@ -6,7 +6,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 
-debug = False
+debug = True
 features_numericas = [
     "metricas.duracionPromedio",
     "metricas.paginasPorSesionPromedio",
@@ -183,4 +183,5 @@ def visualizar_clusters(X_escalado, etiquetas, nombres_columnas=None):
     plt.legend()
     plt.grid(True)
     plt.tight_layout()
-    plt.show()
+    plt.savefig(f"/tmp/pca_clusters_k{len(clusters_unicos)}_n{len(etiquetas_arr)}.png", dpi=150, bbox_inches="tight")
+    plt.close()

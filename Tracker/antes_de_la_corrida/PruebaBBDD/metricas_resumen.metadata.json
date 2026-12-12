@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"siteId":{"$numberInt":"1"},"fechaCalculo":{"$numberInt":"-1"}},"name":"siteId_1_fechaCalculo_-1"}],"uuid":"350c44e3af0b44fa9b4af7455960cfce","collectionName":"metricas_resumen","type":"collection"}

@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"usuarioAdmin":{"$numberInt":"1"}},"name":"usuarioAdmin_1","unique":true}],"uuid":"140e4b2248624006b963b0fb0c4c1325","collectionName":"sitios","type":"collection"}

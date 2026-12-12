@@ -493,7 +493,7 @@ async function limpiarDatos() {
   await limpiarEventos(db, sesionesValidas);
 
   await finSesion(db);
-  await traducirGeolocalizaciones();
+  //await traducirGeolocalizaciones();
 
   await actualizarUsuarios(db);
   await limpiarRawBatches();
@@ -503,4 +503,5 @@ async function limpiarDatos() {
 }
 
 // Programación: cada 2 minutos
-cron.schedule('*/30 * * * *', limpiarDatos);
+limpiarDatos();
+//cron.schedule('*/30 * * * *', limpiarDatos);

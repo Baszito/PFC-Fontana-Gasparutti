@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"}],"uuid":"da8d31d0b5c643308f46920207c2466f","collectionName":"analisis_clusters","type":"collection"}

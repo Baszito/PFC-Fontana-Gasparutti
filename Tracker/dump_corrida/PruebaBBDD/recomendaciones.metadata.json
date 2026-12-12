@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"siteId":{"$numberInt":"1"},"periodo.hasta":{"$numberInt":"-1"},"puntaje":{"$numberInt":"-1"}},"name":"siteId_1_periodo.hasta_-1_puntaje_-1"}],"uuid":"ac5ad66b258e4bb99dc24ee6ce8fa655","collectionName":"recomendaciones","type":"collection"}
