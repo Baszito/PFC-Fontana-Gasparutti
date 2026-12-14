@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"}],"uuid":"70f4e58793ac4ee08475aa4914a4a990","collectionName":"analisis_random_forest","type":"collection"}

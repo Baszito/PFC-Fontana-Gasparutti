@@ -26,9 +26,19 @@ def ejecutar_analisis():
     k_max = 5
 
     #apriori
-
+    parametros_AP = {
+        "soporte_AP": 0.02,
+        "confianza_AP": 0.5,
+        "lift_AP": 1.5,
+        "min_Elem_AP": 2 }
+    
     #random forest
-
+    parametros_RF = {
+        "n_estimators": 100,
+        "min_samples_leaf": 5,
+        "class_weight": "balanced"
+    }
+    
     # =========================
     # CONEXIÓN
     # =========================
@@ -97,7 +107,7 @@ def ejecutar_analisis():
     # Pasamos a analisis
     # =========================
 
-    patrones_secuenciales, clusters, asociaciones, random_forests = analisis(df_usuarios, df_sesiones, df_eventos, df_formularios, soporte_secuencial,long_secuencial,k_min,k_max)
+    patrones_secuenciales, clusters, asociaciones, random_forests = analisis(df_usuarios, df_sesiones, df_eventos, df_formularios, soporte_secuencial,long_secuencial,k_min,k_max, parametros_AP, parametros_RF)
 
     # =========================
     # Escritura

@@ -101,7 +101,7 @@ def preparar_dataset_abandono_carrito(df_features_sesion):
     #sesiones que tengan en evento de "agregar_al_carrito"
     #no tiene logica abandonarlo si nunca pusiste nada ahí
     df["agrego_carrito"] = df["eventosClave"].apply(
-        lambda ev: contiene_subtipo_especifico(ev, "añadir_carrito")
+        lambda ev: contiene_subtipo_especifico(ev, "agregar_carrito")
         #Mamita, como patiné acá con los datos.
         #"agregar_carrito" es como va a figurar en el futuro, pero ahora, por los datos sintéticos, uso "añadir_carrito"
     )

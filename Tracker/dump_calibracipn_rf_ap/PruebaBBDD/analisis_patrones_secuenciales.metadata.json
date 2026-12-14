@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"}],"uuid":"f47f5f0a4aef42cb8fb2393bf48956cd","collectionName":"analisis_patrones_secuenciales","type":"collection"}

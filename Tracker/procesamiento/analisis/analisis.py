@@ -6,7 +6,7 @@ from asociacion import reglas_asociacion as AS
 # =========================
 # Analisis
 # =========================
-def analisis (df_usuarios,df_sesiones, df_eventos, df_formularios, soporte_secuencial,long_secuencial,k_min,k_max):
+def analisis (df_usuarios,df_sesiones, df_eventos, df_formularios, soporte_secuencial,long_secuencial,k_min,k_max, parametros_AP, parametros_RF):
     patrones_secuenciales = prefix(df_sesiones,soporte_secuencial,long_secuencial)
     # 2. Clusters por sitio
     clusters = {}
@@ -32,8 +32,8 @@ def analisis (df_usuarios,df_sesiones, df_eventos, df_formularios, soporte_secue
     if "siteId" not in df_sesiones.columns:
         asociaciones = {}
     else:
-        asociaciones = AS(df_sesiones)
-    random_forests = RF(df_sesiones, df_eventos, df_formularios, df_usuarios)
+        asociaciones = AS(df_sesiones, parametros_AP)
+    random_forests = RF(df_sesiones, df_eventos, df_formularios, df_usuarios, parametros_RF)
     
     return patrones_secuenciales, clusters, asociaciones, random_forests
 

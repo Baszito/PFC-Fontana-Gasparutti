@@ -19,7 +19,7 @@
 const { MongoClient } = require("mongodb");
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://localhost:27017";
-const MONGO_DB = process.env.MONGO_DB || "jp_prod";
+const MONGO_DB = process.env.MONGO_DB || "PruebaBBDD";
 const APLICAR = process.argv.includes("--aplicar");
 
 // ---------------------------------------------------------------------------

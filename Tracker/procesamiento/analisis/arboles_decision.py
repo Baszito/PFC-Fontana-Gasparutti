@@ -92,7 +92,7 @@ def calcular_shap_con_direccion(modelo, X_test, grid_resolution=8):
 #---------------------------------------------------
 #-------- Función generica de entrenamiento --------
 #---------------------------------------------------
-def entrenar_random_forest(df, columnas_categoricas, nombre_modelo, n_estimators=100, random_state=42):
+def entrenar_random_forest(df, columnas_categoricas, nombre_modelo, parametros_RF):
     #Entrena un RandomForestClassifier sobre un dataset recibido
     #Asume que el DataFrame tiene una columna "target" y columnas identificatorias
     #(clave_sesion/clave_usuario) que deben excluirse del entrenamiento
@@ -108,10 +108,10 @@ def entrenar_random_forest(df, columnas_categoricas, nombre_modelo, n_estimators
     y = df_modelo["target"]
     
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=random_state, stratify=y
+        X, y, test_size=0.2, random_state=42, stratify=y
     )
     
-    modelo = RandomForestClassifier(n_estimators=n_estimators, random_state=random_state)
+    modelo = RandomForestClassifier(n_estimators=parametros_RF["n_estimators"], random_state=42, class_weight=parametros_RF["class_weight"], min_samples_leaf=parametros_RF["min_samples_leaf"])
     modelo.fit(X_train, y_train)
     
     y_pred = modelo.predict(X_test)
@@ -137,35 +137,43 @@ def entrenar_random_forest(df, columnas_categoricas, nombre_modelo, n_estimators
 #----------- Funciones de cada modelo --------------
 #---------------------------------------------------
 
-def entrenar_modelo_conversion(df_conversion):
+def entrenar_modelo_conversion(df_conversion, parametros_RF):
+    print(f"[conversion_sesion] cantidad de filas: {len(df_conversion)}")
     return entrenar_random_forest(
         df_conversion,
         columnas_categoricas=["referrer"],
-        nombre_modelo="conversion_sesion"
+        nombre_modelo="conversion_sesion",
+        parametros_RF=parametros_RF
     )
     
-def entrenar_modelo_abandono_carrito(df_abandono_carrito):
+def entrenar_modelo_abandono_carrito(df_abandono_carrito, parametros_RF):
+    print(f"[abandono_carrito] cantidad de filas: {len(df_abandono_carrito)}")
     return entrenar_random_forest(
         df_abandono_carrito, 
         columnas_categoricas=["referrer"],
-        nombre_modelo="abandono_carrito"
+        nombre_modelo="abandono_carrito",
+        parametros_RF=parametros_RF
     )
 
-def entrenar_modelo_abandono_formulario(df_abandono_formulario):
+def entrenar_modelo_abandono_formulario(df_abandono_formulario, parametros_RF):
+    print(f"[abandono_formulario] cantidad de filas: {len(df_abandono_formulario)}")
     return entrenar_random_forest(
         df_abandono_formulario,
         columnas_categoricas=["referrer"],
-        nombre_modelo="abandono_formulario"
+        nombre_modelo="abandono_formulario",
+        parametros_RF=parametros_RF
     )
     
-def entrenar_modelo_recurrencia_usuarios(df_recurrencia):
+def entrenar_modelo_recurrencia_usuarios(df_recurrencia, parametros_RF):
+    print(f"[recurrencia_usuario] cantidad de filas: {len(df_recurrencia)}")
     return entrenar_random_forest(
         df_recurrencia,
         columnas_categoricas=["referrerOriginal"],
-        nombre_modelo="recurrencia_usuario"
+        nombre_modelo="recurrencia_usuario",
+        parametros_RF=parametros_RF
     )
 
-def arboles_decision(df_sesiones, df_eventos, df_formularios, df_usuarios):
+def arboles_decision(df_sesiones, df_eventos, df_formularios, df_usuarios, parametros_RF):
     datasets = DDBB_RF(df_sesiones, df_eventos, df_formularios, df_usuarios)
 
     modelos_a_entrenar = {
@@ -178,7 +186,7 @@ def arboles_decision(df_sesiones, df_eventos, df_formularios, df_usuarios):
     resultados = {}
     for nombre_modelo, (funcion_entrenamiento, dataset) in modelos_a_entrenar.items():
         try:
-            modelo, reporte = funcion_entrenamiento(dataset)
+            modelo, reporte = funcion_entrenamiento(dataset, parametros_RF)
             resultados[nombre_modelo] = (modelo, reporte)
         except Exception as e:
             print(f"  [{nombre_modelo}] no se pudo entrenar: {e}")
@@ -186,7 +194,7 @@ def arboles_decision(df_sesiones, df_eventos, df_formularios, df_usuarios):
 
     return resultados
     
-def RF(df_sesiones, df_eventos, df_formularios, df_usuarios):
+def RF(df_sesiones, df_eventos, df_formularios, df_usuarios, parametros_RF):
     col_site_eventos = "metadata.siteId" if "metadata.siteId" in df_eventos.columns else "siteId"
 
     def obtener_siteids(df, columna="siteId"):
@@ -208,7 +216,7 @@ def RF(df_sesiones, df_eventos, df_formularios, df_usuarios):
 
         try:
             resultados_por_sitio[site_id] = arboles_decision(
-                df_sesiones_site, df_eventos_site, df_formularios_site, df_usuarios_site
+                df_sesiones_site, df_eventos_site, df_formularios_site, df_usuarios_site, parametros_RF
             )
         except Exception as e:
             print(f"[RF] {site_id}: fallo general en preparación de datos ({e})")

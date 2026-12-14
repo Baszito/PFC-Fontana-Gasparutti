@@ -18,6 +18,7 @@ RUN pip3 install --no-cache-dir --break-system-packages \
     matplotlib \
     prefixspan \
     mlxtend \
-    crontab 
+    crontab \
+    shap
 
 CMD ["node", "preprocesamiento.js"]
